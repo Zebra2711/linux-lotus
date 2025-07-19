@@ -8,7 +8,7 @@ July](https://community.clearlinux.org/t/all-good-things-come-to-an-end-shutting
 that they are shutting down their Clear Linux distribution.
 
 When I ([JeremyStarTM](https://git.staropensource.de/JeremyStarTM)) and
-[yarost12](https://git.staropensource.de/yarost12)) (both maintainers of the
+[yarost12](https://git.staropensource.de/yarost12) (both maintainers of the
 [linux-clear AUR package](https://aur.archlinux.org/pkgbase/linux-clear))
 heard the news, we were disappointed to know that we wouldn't be able to
 maintain and update our package anymore. To avoid dropping the package, we
