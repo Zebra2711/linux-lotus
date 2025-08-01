@@ -43,11 +43,3 @@ ratelimit-sched-yield.patch
 scale-net-alloc.patch
 slack.patch
 # Intel patches end
-# Kerneltoast patches
-# 0001-mm-disable-watermark-boosting-by-defa.patch
-# 0002-mm-disable-proactive-compaction-by-de.patch
-# 0003-mm-stop-kswapd-early-when-nothings-wa.patch
-# 0004-mm-dont-stop-kswapd-on-a-per-node-bas.patch
-# 0005-mm-increment-kswapd_waiters-for-throt.patch
-# 0007-mm-lower-the-non-hugetlbpage-pagebloc.patch
-# kerneltoast patches end
