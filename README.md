@@ -14,10 +14,3 @@ heard the news, we were disappointed to know that we wouldn't be able to
 maintain and update our package anymore. To avoid dropping the package, we
 opted into forking the patchset and maintaining it ourselves whilst adding
 a call to action to our package to get attention from other developers.
-
-# Licensing
-The original patchset did not include a license, due to which the legal status
-of all the commits made until now are ambiguous.
-
-We are still deciding on how to handle the licensing issue in
-[#1](https://git.staropensource.de/StarOpenSource/Linux-Tachyon/issues/1).
