@@ -1,0 +1,3 @@
+[submodule "scripts/bashutils"]
+	path = scripts/bashutils
+	url = https://git.staropensource.de/StarOpenSource/bashutils.git
