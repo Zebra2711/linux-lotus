@@ -11,8 +11,12 @@ function operation_patches_apply {
     PATCHLISTS="${*}"
     [ -z "${PATCHLISTS}" ] && PATCHLISTS="${TACHYON_PATCHLISTS//.txt/}"
     
+    bu_verb "Using patchlists: ${PATCHLISTS// /, }"
+    
     # Verify that all patchlists and their patches are valid
+    bu_verb "Verifying patchlists and their patches"
     ERROR=false
+    
     for PATCHLIST in ${PATCHLISTS}; do
         if [ ! -f "${PATCHLIST}.txt" ]; then
             bu_error "Patchlist '${PATCHLIST}' could not be found"
@@ -38,7 +42,7 @@ function operation_patches_apply {
     
     # Reset patches (if already patched)
     [ -f ".patched" ] && ( cd ..; operation_patches_reset; )
-    touch ".patched"
+    touch ".patched" || bu_crash "Failed to set patched bit"
     
     for PATCHLIST in ${PATCHLISTS}; do
         bu_info "Applying patch list '${PATCHLIST}'"
