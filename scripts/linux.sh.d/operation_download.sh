@@ -15,7 +15,7 @@ function operation_download {
     
     (
         # Change working directory to 'linux'
-        cd "linux" || bu_crash "Failed to change working directory to 'linux'"
+        bu_cd "linux"
         
         # Fetch remote
         bu_info "Fetching remote"
@@ -24,6 +24,9 @@ function operation_download {
             bu_error "Failed to fetch remote (Git exited w/ code ${?})"
             exit "${EXITCODE}"
         fi
+    
+        # Reset patches (if patched)
+        [ -f ".patched" ] && ( cd ..; operation_patches_reset; )
         
         # Checkout specified commit
         bu_info "Checking out commit ${LINUX_COMMIT} (${LINUX_VERSION})"

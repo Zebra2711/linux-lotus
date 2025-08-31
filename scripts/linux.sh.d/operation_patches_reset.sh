@@ -8,7 +8,7 @@ function operation_patches_reset {
     fi
     
     # Change working directory to kernel source tree
-    cd "linux" || bu_crash "Failed to change working directory to 'linux'"
+    bu_cd "linux"
     
     # Reset source tree modifications
     bu_info "Resetting source tree modifications"

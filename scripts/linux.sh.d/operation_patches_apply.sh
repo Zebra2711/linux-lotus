@@ -38,7 +38,7 @@ function operation_patches_apply {
     [ "${ERROR}" == "true" ] && exit 1
     
     # Change working directory to kernel source tree
-    cd "linux" || bu_crash "Failed to change working directory to 'linux'"
+    bu_cd "linux"
     
     # Reset patches (if already patched)
     [ -f ".patched" ] && ( cd ..; operation_patches_reset; )
