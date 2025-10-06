@@ -6,4 +6,5 @@
 0005-mm-increment-kswapd_waiters-for-throt.patch
 0007-mm-lower-the-non-hugetlbpage-pagebloc.patch
 0001-ACPI-processor-Disable-bus-master-check-for-AMD.patch
+0002-drm-amd-display_Fix_high_busy_wait_load_in_dmub_srv_wait_for_idle.patch
 # kerneltoast patches end
