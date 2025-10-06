@@ -35,7 +35,6 @@
 0174-memcg-increase-MEMCG_CHARGE_BATCH-to-127.patch
 0175-readdir-add-unlikely-hint-on-len-check.patch
 better_idle_balance.patch
-cstatedemotion.patch
 epp-retune.patch
 libsgrowdown.patch
 ratelimit-sched-yield.patch
