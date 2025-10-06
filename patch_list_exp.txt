@@ -5,4 +5,5 @@
 0004-mm-dont-stop-kswapd-on-a-per-node-bas.patch
 0005-mm-increment-kswapd_waiters-for-throt.patch
 0007-mm-lower-the-non-hugetlbpage-pagebloc.patch
+0001-ACPI-processor-Disable-bus-master-check-for-AMD.patch
 # kerneltoast patches end
