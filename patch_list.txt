@@ -21,7 +21,6 @@
 0130-itmt2-ADL-fixes.patch
 0131-add-a-per-cpu-minimum-high-watermark-an-tune-batch-s.patch
 0133-novector.patch
-0134-md-raid6-algorithms-scale-test-duration-for-speedier.patch
 0135-initcall-only-print-non-zero-initcall-debug-to-speed.patch
 0136-crypto-kdf-make-the-module-init-call-a-late-init-cal.patch
 0149-select-do_pollfd-add-unlikely-branch-hint-return-pat.patch
