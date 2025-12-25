@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
 function operation_download {
+    DOWNLOADED_KERNEL=false
+    
     # Download source tree
     if [ ! -d "linux/.git" ]; then
         bu_info "Downloading kernel source tree"
@@ -9,6 +11,7 @@ function operation_download {
             bu_error "Failed to download kernel source tree (Git exited w/ code ${?})"
             exit "${EXITCODE}"
         fi
+        DOWNLOADED_KERNEL=true
     else
         bu_warn "Downloading kernel source tree skipped"
     fi
@@ -24,6 +27,33 @@ function operation_download {
             bu_error "Failed to fetch remote (Git exited w/ code ${?})"
             exit "${EXITCODE}"
         fi
+        
+        # Clean built files (with user confirmation)
+        if [ "${DOWNLOADED_KERNEL}" == "false" ]; then
+            bu_info "Do you want to clean compiled files [RECOMMENDED]?"
+            while true; do
+                # Ask for input
+                read -rsn1 -p "> " INPUT
+                
+                # Process input
+                case "${INPUT,,}" in
+                    "y")
+                        echo "Yes, clean compiled files."
+                        bu_info "Cleaning compiled files"
+                        make clean || true
+                        break
+                        ;;
+                    "n")
+                        echo "No, do not clean compiled files."
+                        break
+                        ;;
+                    *)
+                        echo "<invalid input>"
+                        ;;
+                esac
+            done
+        fi
+        
     
         # Reset patches (if patched)
         [ -f ".patched" ] && ( cd ..; operation_patches_reset; )
