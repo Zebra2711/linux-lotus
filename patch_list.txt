@@ -24,6 +24,7 @@
 0136-crypto-kdf-make-the-module-init-call-a-late-init-cal.patch
 0158-clocksource-only-perform-extended-clocksource-checks.patch
 0161-ACPI-align-slab-buffers-for-improved-memory-performa.patch
+0162-extra-optmization-flags.patch
 0163-thermal-intel-powerclamp-check-MWAIT-first-use-pr_wa.patch
 0166-sched-fair-remove-upper-limit-on-cpu-number.patch
 0167-net-sock-increase-default-number-of-_SK_MEM_PACKETS-.patch

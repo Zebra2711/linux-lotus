@@ -9,14 +9,17 @@ gcc12/build workarounds
  arch/x86/Makefile | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
---- linux-6.9.1/arch/x86/Makefile~	2024-05-17 10:18:09.000000000 +0000
-+++ linux-6.9.1/arch/x86/Makefile	2024-05-17 18:54:31.463961414 +0000
-@@ -70,7 +70,7 @@
- #
+diff --git a/arch/x86/Makefile b/arch/x86/Makefile
+index 1a27efcf3..f9a8d8059 100644
+--- a/arch/x86/Makefile
++++ b/arch/x86/Makefile
+@@ -76,6 +76,9 @@ export BITS
  #    https://gcc.gnu.org/bugzilla/show_bug.cgi?id=53383
  #
--KBUILD_CFLAGS += -mno-sse -mno-mmx -mno-sse2 -mno-3dnow -mno-avx
-+KBUILD_CFLAGS += -mno-sse -mno-mmx -mno-sse2 -mno-3dnow -mno-avx -mno-avx2 -O3 -fno-tree-vectorize -march=westmere -mpopcnt -fivopts -fmodulo-sched
+ KBUILD_CFLAGS += -mno-sse -mno-mmx -mno-sse2 -mno-3dnow -mno-avx -mno-sse4a
++ifdef CONFIG_CC_IS_GCC
++KBUILD_CFLAGS += -mno-avx2 -O3 -fno-tree-vectorize
++endif
  KBUILD_RUSTFLAGS += --target=$(objtree)/scripts/target.json
  KBUILD_RUSTFLAGS += -Ctarget-feature=-sse,-sse2,-sse3,-ssse3,-sse4.1,-sse4.2,-avx,-avx2
  
