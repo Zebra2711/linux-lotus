@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 function operation_download {
-    DOWNLOADED_KERNEL=false
+    local DOWNLOADED_KERNEL=false
     
     # Download source tree
     if [ ! -d "linux/.git" ]; then
