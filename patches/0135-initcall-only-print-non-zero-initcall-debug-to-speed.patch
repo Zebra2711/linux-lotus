@@ -15,10 +15,10 @@ Signed-off-by: Colin Ian King <colin.king@intel.com>
  1 file changed, 5 insertions(+), 2 deletions(-)
 
 diff --git a/init/main.c b/init/main.c
-index aa21add5f7c5..715d57f58895 100644
+index 07a3116..c8e07ac 100644
 --- a/init/main.c
 +++ b/init/main.c
-@@ -1254,10 +1254,13 @@ static __init_or_module void
+@@ -1220,10 +1220,13 @@ static __init_or_module void
  trace_initcall_finish_cb(void *data, initcall_t fn, int ret)
  {
  	ktime_t rettime, *calltime = data;
@@ -33,7 +33,4 @@ index aa21add5f7c5..715d57f58895 100644
 +			fn, ret, (unsigned long long)ktime_us_delta(rettime, *calltime));
  }
  
- static ktime_t initcall_calltime;
--- 
-2.39.1
-
+ static __init_or_module void

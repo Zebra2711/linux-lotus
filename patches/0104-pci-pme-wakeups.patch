@@ -10,7 +10,7 @@ boards (sadly, too many of them) in laptops.
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/drivers/pci/pci.c b/drivers/pci/pci.c
-index d25122fbe98a..dbfb6aaa4a07 100644
+index b14dd06..fedc844 100644
 --- a/drivers/pci/pci.c
 +++ b/drivers/pci/pci.c
 @@ -60,7 +60,7 @@ struct pci_pme_device {
@@ -20,8 +20,5 @@ index d25122fbe98a..dbfb6aaa4a07 100644
 -#define PME_TIMEOUT 1000 /* How long between PME checks */
 +#define PME_TIMEOUT 4000 /* How long between PME checks */
  
- static void pci_dev_d3_sleep(struct pci_dev *dev)
- {
--- 
-https://clearlinux.org
-
+ /*
+  * Following exit from Conventional Reset, devices must be ready within 1 sec
