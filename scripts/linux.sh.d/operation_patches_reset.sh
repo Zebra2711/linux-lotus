@@ -12,5 +12,6 @@ function operation_patches_reset {
     
     # Reset source tree modifications
     bu_info "Resetting source tree modifications"
-    git reset --hard
+    git reset --hard "${LINUX_COMMIT}"
+    git clean -f
 }
