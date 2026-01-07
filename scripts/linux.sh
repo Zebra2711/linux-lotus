@@ -36,10 +36,11 @@ OPERATION="${1:-""}"
 shift || true
 
 case "${OPERATION}" in
-    "help"|"--help"|"-h") operation_help          "${@}" ;;
-    "download")           operation_download      "${@}" ;;
-    "patches-apply")      operation_patches_apply "${@}" ;;
-    "patches-reset")      operation_patches_reset "${@}" ;;
+    "help"|"--help"|"-h")           operation_help                      "${@}" ;;
+    "download")                     operation_download                  "${@}" ;;
+    "patches-apply")                operation_patches_apply             "${@}" ;;
+    "patches-apply-interactive")    operation_patches_apply_interactive "${@}" ;;
+    "patches-reset")                operation_patches_reset             "${@}" ;;
     "")
         bu_error "No operation was specified.\nTry 'help' for a list of all operations."
         exit 1
