@@ -85,7 +85,6 @@ function operation_patches_apply {
 
 function apply_patch_interactive() {
     local __patch_file="${1}"
-    local __editor="${EDITOR:-nano}"
 
     # This local function handles the logic of extracting the patch header,
     # capturing the current git state, and rewriting the patch file.
@@ -118,8 +117,6 @@ function apply_patch_interactive() {
     }
     # ----------------------------------
 
-    bu_info "Applying '${__patch_file}'"
-
     local __applied=false
 
     while [ "${__applied}" = false ]; do
@@ -127,6 +124,7 @@ function apply_patch_interactive() {
 
         # 2. Try strict Git application first.
         # capture stderr to check for "offset" warnings.
+        bu_verb "Trying automatic patching using Git"
         if __output=$(git apply --check "${__patch_file}" 2>&1); then
             # --- GIT SUCCESS ---
             git apply "${__patch_file}"
@@ -146,7 +144,7 @@ function apply_patch_interactive() {
 
         else
             # 3. Fallback to 'patch' utility
-            bu_info "Git apply failed. Falling back to 'patch --merge'..."
+            bu_verb "Trying automatic patching using patch tool"
 
             # Try applying with patch --merge (handles fuzz and conflicts)
             if patch -p1 --merge -i "${__patch_file}"; then
@@ -163,19 +161,24 @@ function apply_patch_interactive() {
                 __applied=true
             else
                 # --- PATCH FAILURE (Conflicts) ---
-                bu_error "Patch failed to apply cleanly even with fallback."
+                bu_error "Unable to apply patch automatically, please fix manually"
 
                 local __files
                 # Get list of modified files from git (worktree vs index)
                 mapfile -t __files < <(git diff --name-only)
 
-                bu_info "Conflict markers added to: ${__files[*]}"
-                bu_info "Opening editor to resolve conflicts..."
+                bu_diag "Conflict markers added to: ${__files[*]}"
+
+                bu_info "Press ENTER to open your editor or CTRL+C to abort"
+                read -rs
+
+                bu_verb "Opening editor to resolve conflicts..."
 
                 # Open patch + failed files
-                ${__editor} "${__patch_file}" "${__files[@]}"
+                ${EDITOR:-"nano"} "${__patch_file}" "${__files[@]}"
 
-                read -rp "Have you resolved the conflicts and saved the files? (y/N) " __confirm
+                bu_info "Did you resolve all conflicts and saved the files [y/N)?"
+                read -rp "> " __confirm
                 if [[ "${__confirm}" =~ ^[Yy]$ ]]; then
                     bu_info "Regenerating patch file from manual changes..."
 
@@ -190,7 +193,7 @@ function apply_patch_interactive() {
                     git commit -m "Applied (Manual): ${__patch_file}" --quiet
                     __applied=true
                 else
-                    bu_info "Retrying application loop..."
+                    bu_verb "Resetting and retrying"
                     git reset --hard HEAD --quiet
                 fi
             fi
