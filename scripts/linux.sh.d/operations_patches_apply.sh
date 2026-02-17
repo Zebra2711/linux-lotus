@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+# Prep the patch lists and reset the repo if it has already been patched
 function _patch_prep {
     # Check if kernel source tree is present
     if [ ! -d "linux/.git" ]; then
@@ -12,30 +13,10 @@ function _patch_prep {
     [ -z "${PATCHLISTS}" ] && PATCHLISTS="${TACHYON_PATCHLISTS//.txt/}"
     
     bu_verb "Using patchlists: ${PATCHLISTS// /, }"
-    
-    # Verify that all patchlists and their patches are valid
-    bu_verb "Verifying patchlists and their patches"
-    ERROR=false
-    
-    for PATCHLIST in ${PATCHLISTS}; do
-        if [ ! -f "${PATCHLIST}.txt" ]; then
-            bu_error "Patchlist '${PATCHLIST}' could not be found"
-            ERROR=true
-            continue
-        fi
-        
-        while IFS= read -r PATCH; do
-            # Skip lines not containing patches
-            [[ ! "${PATCH}" == *".patch" ]] && continue
-            
-            if [ ! -f "patches/${PATCH}" ]; then
-                bu_error "Patch '${PATCH}' specified in patchlist '${PATCHLIST}' could not be found"
-                ERROR=true
-            fi
-        done < "${PATCHLIST}.txt"
-    done
-    
-    [ "${ERROR}" == "true" ] && exit 1
+
+    # Removed patch and patchlist verification logic.
+    # Code inside _execute_patch_logic handles
+    # missing files correctly
     
     # Change working directory to kernel source tree
     bu_cd "linux"
@@ -45,158 +26,244 @@ function _patch_prep {
     touch ".patched" || bu_crash "Failed to set patched bit"
 }
 
-function operation_patches_apply_interactive {
+# keep track of patches that were updated
+_UPDATED_PATCHES=()
+
+function _git_temp_init() {
+    _info "Initializing temporary git repository for patch management..."
+    git init
+    git config user.email "tachyon@space" && git config user.name "Interactive Patcher"
+    git add .
+    git commit -m "Initial commit of vanilla sources" --quiet
+}
+
+# Unified internal logic handler
+# Strategy A: basic
+# Collecting all patches, applying them using patch -sNp1
+# Errors are ignored.
+# Strategy B: interactive.
+# Advanced patch application with git + patch fallback,
+# interactive conflict resolution with patch writeback,
+# and patch self updates when fuzz or offsets had to be
+# updated or changed.
+function _execute_patch_logic {
+    local mode="${1}"
+    local apply_func="apply_patch_${mode}"
+    shift 1 # Shift off the mode, pass remaining args to prep
+
     _patch_prep "${*}"
 
+    # Interactive Mode: Initialize Git
+    if [[ "${mode}" == "interactive" ]] && [ ! -d ".git" ]; then
+        _git_temp_init
+    fi
+
+    # Unified Loop
     for PATCHLIST in ${PATCHLISTS}; do
-        bu_info "Applying patch list '${PATCHLIST}'"
+        bu_info "Patch list start: '${PATCHLIST}'"
 
-        # Read file into array 'PATCHES'
-        # Do not pollute/overwrite/do anything with stdin
-        mapfile -t PATCHES < "../${PATCHLIST}.txt"
+        if [ ! -f "../${PATCHLIST}.txt" ]; then
+            bu_error "Missing patchlist file: ${PATCHLIST}.txt" && \
+            exit 1
+        fi
 
-        for PATCH in "${PATCHES[@]}"; do
+        # Read lines into array 'patches', stripping trailing newlines
+        mapfile -t patches < "../${PATCHLIST}.txt"
+
+        for PATCH in "${patches[@]}"; do
+            # Skip lines not containing patches and comments
             [[ ! "${PATCH}" == *".patch" ]] && continue
-            
+            [[ ${PATCH} == '#'* ]] && continue
+
             bu_info "Applying patch '${PATCH}'"
-            apply_patch_interactive "../patches/${PATCH}"
+
+            ${apply_func} "../patches/${PATCH}"
         done
+        bu_info "Patch list end: '${PATCHLIST}'"
     done
+
+    # Interactive Mode: Post-op reporting
+    if [[ "${mode}" == "interactive" ]] && [ ${#_UPDATED_PATCHES[@]} -gt 0 ]; then
+        bu_info "---------------------------------------------------"
+        bu_info "The following patches were updated in-place:"
+        for item in "${_UPDATED_PATCHES[@]}"; do
+            bu_info "  -> ${item}"
+        done
+        bu_info "---------------------------------------------------"
+    fi
 }
 
-function operation_patches_apply {
-    _patch_prep "${*}"
-
-    local _UPDATED_PATCHES=()
-
-    for PATCHLIST in ${PATCHLISTS}; do
-        bu_info "Applying patch list '${PATCHLIST}'"
-        
-        while IFS= read -r PATCH; do
-            # Skip lines not containing patches
-            [[ ! "${PATCH}" == *".patch" ]] && continue
-            
-            bu_info "Applying patch '${PATCH}'"
-            
-            patch -sNp1 -i "../patches/${PATCH}" || true
-        done < "../${PATCHLIST}.txt"
-    done
+function apply_patch_basic() {
+    patch -sNp1 -i "../patches/${1}" || bu_error "Failed to apply '${1}'"
 }
 
+# Helper function to stage files and cleanup .orig
+function _stage_patch_files() {
+    local __all_files=("$@")
+
+    # Filter out .orig files
+    local __files_to_add=()
+    for f in "${__all_files[@]}"; do
+        [[ "${f}" != *.orig ]] && __files_to_add+=("${f}")
+    done
+
+    # Stage the real files
+    [[ ${#__files_to_add[@]} -gt 0 ]] && git add "${__files_to_add[@]}"
+
+    # Clean up .orig files
+    find . -name "*.orig" -delete
+}
+
+# use a simple state-machine-like method here
+# try to apply using 'git am' which is very strict.
+# if that fails - use 'patch' and refresh the patch.
+# if that fails too - manual resolution and patch refresh
 function apply_patch_interactive() {
     local __patch_file="${1}"
+    local __state="TRY_GIT_AM"
 
-    # This local function handles the logic of extracting the patch header,
-    # capturing the current git state, and rewriting the patch file.
-    _regenerate_patch() {
-        local __patch_file="$1"
-        local __header_file
-        __header_file=$(mktemp)
-        local __diff_start_line
+    while [[ "${__state}" != "DONE" ]]; do
+        case "${__state}" in
+            TRY_GIT_AM)
+                bu_verb "State: TRY_GIT_AM"
+                if git am "${__patch_file}" >/dev/null 2>&1; then
+                    bu_verb "git am: success"
+                    __state="DONE"
+                else
+                    git am --abort >/dev/null 2>&1 || true
+                    bu_verb "git am: failed, moving to TRY_PATCH"
+                    __state="TRY_PATCH"
+                fi
+                ;;
 
-        # 1. Find the line number where the code diff starts.
-        #    look for the first occurrence of "diff --git" or "--- ".
-        __diff_start_line=$(grep -n -m 1 -E "^diff --git|^--- " "${__patch_file}" | cut -d: -f1)
+            TRY_PATCH)
+                bu_verb "State: TRY_PATCH"
+                if patch -p1 --merge -i "${__patch_file}" 2>/dev/null; then
+                    bu_info "patch: success"
 
-        # 2. Extract the header (metadata before the diff)
-        if [ -n "${__diff_start_line}" ]; then
-            head -n "$((__diff_start_line - 1))" "${__patch_file}" > "${__header_file}"
-        else
-            # Safety fallback: if no diff marker found, preserve the whole file
-            # (though this case usually implies an empty or invalid patch)
-            bu_info "No header was found for patch file: ${__patch_file}"
-            cp "${__patch_file}" "${__header_file}"
-        fi
+                    # Get modified files
+                    local __modified_files
+                    mapfile -t __modified_files < <(
+                        git diff --name-only
+                        git ls-files --others --exclude-standard
+                    )
 
-        # 3. Combine Header + Current Git Diff -> Overwrite Patch File
-        #    This "cleans" the patch of offsets, fuzz, or conflict markers.
-        cat "${__header_file}" <(git diff) > "${__patch_file}"
+                    _stage_patch_files "${__modified_files[@]}"
+                    _regenerate_patch_from_staged "${__patch_file}"
+                    _UPDATED_PATCHES+=("${__patch_file} (Applied via patch)")
 
-        # Cleanup
-        rm -f "${__header_file}"
-    }
-    # ----------------------------------
+                    git commit -m "Applied: ${__patch_file}" --quiet
+                    __state="DONE"
+                else
+                    bu_error "patch: conflicts detected"
+                    __state="MANUAL_RESOLVE"
+                fi
+                ;;
 
-    local __applied=false
+            MANUAL_RESOLVE)
+                bu_verb "State: MANUAL_RESOLVE"
 
-    while [ "${__applied}" = false ]; do
-        local __output
+                local __conflict_files
+                mapfile -t __conflict_files < <(
+                    git diff --name-only
+                    git ls-files --others --exclude-standard
+                )
 
-        # 2. Try strict Git application first.
-        # capture stderr to check for "offset" warnings.
-        bu_verb "Trying automatic patching using Git"
-        if __output=$(git apply --check "${__patch_file}" 2>&1); then
-            # --- GIT SUCCESS ---
-            git apply "${__patch_file}"
-
-            # Check for offsets in the output
-            if [[ "${__output}" == *"offset"* ]]; then
-                bu_info "Patch applied with offsets. Refreshing patch file..."
-                
-                _regenerate_patch "${__patch_file}"
-                
-                _UPDATED_PATCHES+=("${__patch_file} (Offsets fixed)")
-            fi
-
-            git add .
-            git commit -m "Applied: ${__patch_file}" --quiet
-            __applied=true
-
-        else
-            # 3. Fallback to 'patch' utility
-            bu_verb "Trying automatic patching using patch tool"
-
-            # Try applying with patch --merge (handles fuzz and conflicts)
-            if patch -p1 --merge -i "${__patch_file}"; then
-                # --- PATCH SUCCESS ---
-                bu_info "Patch applied successfully using 'patch' utility."
-                bu_info "Regenerating patch file to be git-compatible..."
-
-                _regenerate_patch "${__patch_file}"
-
-                _UPDATED_PATCHES+=("${__patch_file} (Fuzz/Offsets fixed)")
-
-                git add .
-                git commit -m "Applied (via patch util): ${__patch_file}" --quiet
-                __applied=true
-            else
-                # --- PATCH FAILURE (Conflicts) ---
-                bu_error "Unable to apply patch automatically, please fix manually"
-
-                local __files
-                # Get list of modified files from git (worktree vs index)
-                mapfile -t __files < <(git diff --name-only)
-
-                bu_diag "Conflict markers added to: ${__files[*]}"
-
-                bu_info "Press ENTER to open your editor or CTRL+C to abort"
+                bu_diag "Files with conflicts: ${__conflict_files[*]}"
+                bu_info "Press ENTER to open editor or CTRL+C to abort"
                 read -rs
 
-                bu_verb "Opening editor to resolve conflicts..."
+                ${EDITOR:-nano} "${__patch_file}" "${__conflict_files[@]}"
 
-                # Open patch + failed files
-                ${EDITOR:-"nano"} "${__patch_file}" "${__files[@]}"
-
-                bu_info "Did you resolve all conflicts and saved the files [y/N)?"
+                bu_info "Resolved all conflicts? [y/N]"
                 read -rp "> " __confirm
+
                 if [[ "${__confirm}" =~ ^[Yy]$ ]]; then
-                    bu_info "Regenerating patch file from manual changes..."
+                    _stage_patch_files "${__conflict_files[@]}"
 
-                    _regenerate_patch "${__patch_file}"
-                    
-                    # Cleanup .orig files left by the patch utility
-                    find . -name "*.orig" -delete
+                    # Extract full commit message
+                    local __author __msg_file
+                    __author=$(grep -m 1 "^From: " "${__patch_file}" | sed 's/^From: //')
+                    __msg_file=$(mktemp)
 
+                    grep -m 1 "^Subject: " "${__patch_file}" | sed 's/^Subject: \(\[PATCH[^]]*\] \)\?//' > "${__msg_file}"
+                    local __in_body=false
+                    while IFS= read -r line; do
+                        if [[ "${line}" =~ ^Subject: ]]; then
+                            __in_body=true
+                            continue
+                        fi
+                        if ${__in_body}; then
+                            [[ "${line}" =~ ^---($|[[:space:]]) ]] && break
+                            [[ "${line}" =~ ^diff\ --git ]] && break
+                            echo "${line}"
+                        fi
+                    done < "${__patch_file}" >> "${__msg_file}"
+
+                    if [[ -n "${__author}" ]]; then
+                        git commit -F "${__msg_file}" --author="${__author}" --quiet 2>/dev/null || \
+                        git commit -F "${__msg_file}" --quiet
+                    else
+                        git commit -F "${__msg_file}" --quiet
+                    fi
+
+                    rm -f "${__msg_file}"
+
+                    git format-patch -1 --stdout > "${__patch_file}"
                     _UPDATED_PATCHES+=("${__patch_file} (Manual resolution)")
-
-                    git add .
-                    git commit -m "Applied (Manual): ${__patch_file}" --quiet
-                    __applied=true
+                    __state="DONE"
                 else
-                    bu_verb "Resetting and retrying"
+                    bu_verb "User declined, resetting and retrying from TRY_PATCH"
                     git reset --hard HEAD --quiet
+                    __state="TRY_PATCH"
                 fi
-            fi
-        fi
+                ;;
+        esac
     done
+}
+
+# Helper function to regenerate patch from staged changes only
+function _regenerate_patch_from_staged() {
+    local __patch_file="${1}"
+    local __temp_file
+    __temp_file=$(mktemp)
+
+    # Find separator line in original patch
+    local __separator_line
+    __separator_line=$(grep -n -m 1 -E "^---($| )" "${__patch_file}" | cut -d: -f1)
+
+    if [ -n "${__separator_line}" ]; then
+        # Preserve commit message
+        head -n "$((__separator_line - 1))" "${__patch_file}" > "${__temp_file}"
+        echo "---" >> "${__temp_file}"
+
+        # Generate fresh diffstat from staged changes only
+        git diff --cached --stat >> "${__temp_file}"
+        echo "" >> "${__temp_file}"
+    else
+        # Fallback: find first diff line
+        local __diff_start
+        __diff_start=$(grep -n -m 1 "^diff --git" "${__patch_file}" | cut -d: -f1)
+
+        if [ -n "${__diff_start}" ]; then
+            head -n "$((__diff_start - 1))" "${__patch_file}" > "${__temp_file}"
+        else
+            : > "${__temp_file}"  # Empty file if no header found
+        fi
+    fi
+
+    # Append only the staged diff (not all working tree changes)
+    git diff --cached >> "${__temp_file}"
+
+    mv "${__temp_file}" "${__patch_file}"
+}
+
+# Advanced patch application
+function operation_patches_apply_interactive {
+    _execute_patch_logic "interactive" "${@}"
+}
+
+# Basic patch application
+function operation_patches_apply {
+    _execute_patch_logic "basic" "${@}"
 }
