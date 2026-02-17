@@ -1,26 +1,17 @@
---- ./drivers/cpuidle/governors/menu.c.orig	2025-09-29 00:39:22.000000000 +0300
-+++ ./drivers/cpuidle/governors/menu.c	2025-10-25 21:47:12.544682137 +0300
-@@ -16,6 +16,7 @@
- #include <linux/tick.h>
- #include <linux/sched/stat.h>
- #include <linux/math64.h>
-+#include <linux/cpuidle_psd.h>
- 
- #include "gov.h"
- 
-@@ -240,6 +241,9 @@
- 		menu_update_intervals(data, UINT_MAX);
- 	}
- 
-+	if (have_prevent_sleep_demotion())
-+		latency_req = 0;
-+
- 	/* Find the shortest expected idle interval. */
- 	predicted_ns = get_typical_interval(data) * NSEC_PER_USEC;
- 	if (predicted_ns > RESIDENCY_THRESHOLD_NS) {
---- ./drivers/cpuidle/Kconfig.orig	2025-09-29 00:39:22.000000000 +0300
-+++ ./drivers/cpuidle/Kconfig	2025-10-25 21:47:12.544185425 +0300
-@@ -81,6 +81,16 @@
+---
+ drivers/cpuidle/Kconfig          |  10 ++++
+ drivers/cpuidle/Makefile         |   1 +
+ drivers/cpuidle/governors/menu.c |   4 ++
+ drivers/cpuidle/psd.c            | 104 +++++++++++++++++++++++++++++++++++++++
+ drivers/nvme/host/pci.c          |   3 ++
+ include/linux/cpuidle_psd.h      |  32 ++++++++++++
+ 6 files changed, 154 insertions(+)
+
+diff --git a/drivers/cpuidle/Kconfig b/drivers/cpuidle/Kconfig
+index cac5997dca50..b47b8e9e77b6 100644
+--- a/drivers/cpuidle/Kconfig
++++ b/drivers/cpuidle/Kconfig
+@@ -81,6 +81,16 @@ config HALTPOLL_CPUIDLE
  	 before halting in the guest (more efficient than polling in the
  	 host via halt_poll_ns for some scenarios).
  
@@ -37,9 +28,11 @@
  endif
  
  config ARCH_NEEDS_CPU_IDLE_COUPLED
---- ./drivers/cpuidle/Makefile.orig	2025-09-29 00:39:22.000000000 +0300
-+++ ./drivers/cpuidle/Makefile	2025-10-25 21:47:12.544276403 +0300
-@@ -12,6 +12,7 @@
+diff --git a/drivers/cpuidle/Makefile b/drivers/cpuidle/Makefile
+index 1de9e92c5b0f..b219d488fe41 100644
+--- a/drivers/cpuidle/Makefile
++++ b/drivers/cpuidle/Makefile
+@@ -12,6 +12,7 @@ obj-$(CONFIG_DT_IDLE_STATES)		  += dt_idle_states.o
  obj-$(CONFIG_DT_IDLE_GENPD)		  += dt_idle_genpd.o
  obj-$(CONFIG_ARCH_HAS_CPU_RELAX)	  += poll_state.o
  obj-$(CONFIG_HALTPOLL_CPUIDLE)		  += cpuidle-haltpoll.o
@@ -47,8 +40,33 @@
  
  ##################################################################################
  # ARM SoC drivers
---- ./drivers/cpuidle/psd.c.orig	2025-10-25 21:47:12.544788946 +0300
-+++ ./drivers/cpuidle/psd.c	2025-10-25 21:47:12.544784928 +0300
+diff --git a/drivers/cpuidle/governors/menu.c b/drivers/cpuidle/governors/menu.c
+index 64d6f7a1c776..9769c04bcbb6 100644
+--- a/drivers/cpuidle/governors/menu.c
++++ b/drivers/cpuidle/governors/menu.c
+@@ -16,6 +16,7 @@
+ #include <linux/tick.h>
+ #include <linux/sched/stat.h>
+ #include <linux/math64.h>
++#include <linux/cpuidle_psd.h>
+ 
+ #include "gov.h"
+ 
+@@ -237,6 +238,9 @@ static int menu_select(struct cpuidle_driver *drv, struct cpuidle_device *dev,
+ 		menu_update_intervals(data, UINT_MAX);
+ 	}
+ 
++	if (have_prevent_sleep_demotion())
++		latency_req = 0;
++
+ 	/* Find the shortest expected idle interval. */
+ 	predicted_ns = get_typical_interval(data) * NSEC_PER_USEC;
+ 	if (predicted_ns > RESIDENCY_THRESHOLD_NS) {
+diff --git a/drivers/cpuidle/psd.c b/drivers/cpuidle/psd.c
+new file mode 100644
+index 000000000000..92251178a0b9
+--- /dev/null
++++ b/drivers/cpuidle/psd.c
 @@ -0,0 +1,104 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
@@ -154,8 +172,10 @@
 +}
 +
 +late_initcall(prevent_sleep_demotion_init);
---- ./drivers/nvme/host/pci.c.orig	2025-10-25 21:45:22.821378195 +0300
-+++ ./drivers/nvme/host/pci.c	2025-10-25 21:47:42.351310504 +0300
+diff --git a/drivers/nvme/host/pci.c b/drivers/nvme/host/pci.c
+index d86f2565a92c..601282cbb034 100644
+--- a/drivers/nvme/host/pci.c
++++ b/drivers/nvme/host/pci.c
 @@ -27,6 +27,7 @@
  #include <linux/io-64-nonatomic-lo-hi.h>
  #include <linux/io-64-nonatomic-hi-lo.h>
@@ -164,7 +184,7 @@
  
  #include "trace.h"
  #include "nvme.h"
-@@ -1154,6 +1155,7 @@
+@@ -1283,6 +1284,7 @@ static blk_status_t nvme_queue_rq(struct blk_mq_hw_ctx *hctx,
  	ret = nvme_prep_rq(req);
  	if (unlikely(ret))
  		return ret;
@@ -172,7 +192,7 @@
  	spin_lock(&nvmeq->sq_lock);
  	nvme_sq_copy_cmd(nvmeq, &iod->cmd);
  	nvme_write_sq_db(nvmeq, bd->last);
-@@ -1199,6 +1201,7 @@
+@@ -1328,6 +1330,7 @@ static void nvme_queue_rqs(struct rq_list *rqlist)
  	struct nvme_queue *nvmeq = NULL;
  	struct request *req;
  
@@ -180,8 +200,11 @@
  	while ((req = rq_list_pop(rqlist))) {
  		if (nvmeq && nvmeq != req->mq_hctx->driver_data)
  			nvme_submit_cmds(nvmeq, &submit_list);
---- ./include/linux/cpuidle_psd.h.orig	2025-10-25 21:47:12.545690820 +0300
-+++ ./include/linux/cpuidle_psd.h	2025-10-25 21:47:12.545689357 +0300
+diff --git a/include/linux/cpuidle_psd.h b/include/linux/cpuidle_psd.h
+new file mode 100644
+index 000000000000..5bcca5d53675
+--- /dev/null
++++ b/include/linux/cpuidle_psd.h
 @@ -0,0 +1,32 @@
 +/* SPDX-License-Identifier: GPL-2.0-only */
 +/*

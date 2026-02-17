@@ -1,6 +1,12 @@
---- ./net/ipv4/tcp.c.orig	2025-10-06 06:26:43.142583480 +0300
-+++ ./net/ipv4/tcp.c	2025-10-06 06:26:49.474022326 +0300
-@@ -5231,7 +5231,7 @@
+---
+ net/ipv4/tcp.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/net/ipv4/tcp.c b/net/ipv4/tcp.c
+index d5319ebe2452..3e6abe532910 100644
+--- a/net/ipv4/tcp.c
++++ b/net/ipv4/tcp.c
+@@ -5278,7 +5278,7 @@ void __init tcp_init(void)
  	tcp_init_mem();
  	/* Set per-socket limits to no more than 1/128 the pressure threshold */
  	limit = nr_free_buffer_pages() << (PAGE_SHIFT - 7);

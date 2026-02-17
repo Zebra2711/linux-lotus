@@ -1,6 +1,12 @@
---- ./arch/x86/include/asm/msr-index.h.orig	2025-10-06 06:26:42.994103291 +0300
-+++ ./arch/x86/include/asm/msr-index.h	2025-10-06 06:27:20.173766418 +0300
-@@ -555,7 +555,7 @@
+---
+ arch/x86/include/asm/msr-index.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/x86/include/asm/msr-index.h b/arch/x86/include/asm/msr-index.h
+index 3d0a0950d20a..d3853694ca86 100644
+--- a/arch/x86/include/asm/msr-index.h
++++ b/arch/x86/include/asm/msr-index.h
+@@ -584,7 +584,7 @@
  #define HWP_MAX_PERF(x)			((x & 0xff) << 8)
  #define HWP_DESIRED_PERF(x)		((x & 0xff) << 16)
  #define HWP_ENERGY_PERF_PREFERENCE(x)	(((u64)x & 0xff) << 24)
