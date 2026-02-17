@@ -1,0 +1,28 @@
+From 542abb4c494fa333ba4adc5e4cdb3321d218fde1 Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Mon, 9 Oct 2023 15:07:32 -0700
+Subject: [PATCH 2/4] sched: Disable TTWU_QUEUE
+
+Queuing wake-ups is not measurably beneficial in any way. Disable it.
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+---
+ kernel/sched/features.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kernel/sched/features.h b/kernel/sched/features.h
+index 9ffa6d5809a1..1a8d9759e5cd 100644
+--- a/kernel/sched/features.h
++++ b/kernel/sched/features.h
+@@ -79,7 +79,7 @@
+  * Queue remote wakeups on the target CPU and process them
+  * using the scheduler IPI. Reduces rq->lock contention/bounces.
+  */
+-#define SCHED_FEAT_TTWU_QUEUE 1
++#define SCHED_FEAT_TTWU_QUEUE 0
+ #endif
+ 
+ /*
+-- 
+2.52.0
+

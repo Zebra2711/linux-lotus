@@ -1,0 +1,44 @@
+From 5a8c56696b1119c81eab3b606e8482d5ae3ae2db Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Mon, 23 Sep 2024 23:26:03 -0700
+Subject: [PATCH] sched/fair: Iterate in ascending CPU order when doing idle
+ load balance
+
+On asymmetric arm64 systems, CPUs are enumerated by ascending order of
+capacity. Since the idle load balancer doesn't iterate through possible CPU
+candidates starting from the beginning of the idle CPU mask, higher
+capacity CPUs may receive tasks before qualified lower capacity CPUs. This
+results in a small hit to energy efficiency, since higher capacity CPUs are
+typically far less efficient than lower capacity CPUs.
+
+Iterate through the small CPUs first as possible load-balance destination
+CPUs, so that tasks are more likely to be migrated to the lowest capacity
+CPU that fits them, thus saving energy.
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+yf: retain this_cpu as it's actually used lower in the code
+Signed-off-by: Yaroslav Furman <yaro330@gmail.com>
+---
+ kernel/sched/fair.c | 6 +-----
+ 1 file changed, 1 insertion(+), 5 deletions(-)
+
+diff --git a/kernel/sched/fair.c b/kernel/sched/fair.c
+index 736b8235e066..46ea6b4dc23e 100644
+--- a/kernel/sched/fair.c
++++ b/kernel/sched/fair.c
+@@ -12575,11 +12575,7 @@ static void _nohz_idle_balance(struct rq *this_rq, unsigned int flags)
+ 	 */
+ 	smp_mb();
+ 
+-	/*
+-	 * Start with the next CPU after this_cpu so we will end with this_cpu and let a
+-	 * chance for other idle cpu to pull load.
+-	 */
+-	for_each_cpu_wrap(balance_cpu,  nohz.idle_cpus_mask, this_cpu+1) {
++	for_each_cpu(balance_cpu, nohz.idle_cpus_mask) {
+ 		if (!idle_cpu(balance_cpu))
+ 			continue;
+ 
+-- 
+2.52.0
+

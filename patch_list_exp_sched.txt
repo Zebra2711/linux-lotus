@@ -1,0 +1,12 @@
+# Name: Kerneltoast sched patches
+0003-sched-core-Skip-superfluous-acquire-barrier-in-ttwu.patch
+0004-sched-fair-Compile-out-NUMA-code-entirely-when-NUMA-.patch
+0004-sched-fair-Always-update-CPU-capacity-when-load-bala.patch
+0005-sched-fair-Don-t-needlessly-migrate-a-lone-task-to-a.patch
+0006-sched-fair-Iterate-in-ascending-CPU-order-when-doing.patch
+0007-sched-fair-Remove-throughput-optimization-that-keeps.patch
+# end
+# Name: old Intel patches for SYS_SHORT
+0001-sched-migrate.patch
+0002-sched-migrate.patch
+# end

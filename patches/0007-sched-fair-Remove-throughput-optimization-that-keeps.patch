@@ -1,0 +1,47 @@
+From 8070b4916975e4acb85d9eb14fa9137d6ce0d3b8 Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Fri, 4 Oct 2024 18:25:43 -0700
+Subject: [PATCH 7/7] sched/fair: Remove throughput optimization that keeps
+ tasks on big CPUs
+
+When the load balancer looks for the busiest group to detach tasks from, it
+deliberately ignores higher-capacity groups that aren't egregiously
+imbalanced. This is done in an attempt to improve throughput, while
+resulting in a significant hit to energy efficiency: on Tensor G4 (Pixel 9
+Pro), removing this optimization reduces energy usage by around 7%
+(400 mW -> 370 mW) for a light gaming scenario.
+
+Since this optimization doesn't provide any notable throughput improvement
+(hackbench actually performs slightly better without it), remove it to
+improve energy efficiency.
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+---
+ kernel/sched/fair.c | 11 -----------
+ 1 file changed, 11 deletions(-)
+
+diff --git a/kernel/sched/fair.c b/kernel/sched/fair.c
+index b43ec51692d8..1ef0bf935e2c 100644
+--- a/kernel/sched/fair.c
++++ b/kernel/sched/fair.c
+@@ -10574,17 +10574,6 @@ static bool update_sd_pick_busiest(struct lb_env *env,
+ 		break;
+ 	}
+ 
+-	/*
+-	 * Candidate sg has no more than one task per CPU and has higher
+-	 * per-CPU capacity. Migrating tasks to less capable CPUs may harm
+-	 * throughput. Maximize throughput, power/energy consequences are not
+-	 * considered.
+-	 */
+-	if ((env->sd->flags & SD_ASYM_CPUCAPACITY) &&
+-	    (sgs->group_type <= group_fully_busy) &&
+-	    (capacity_greater(sg->sgc->min_capacity, capacity_of(env->dst_cpu))))
+-		return false;
+-
+ 	return true;
+ }
+ 
+-- 
+2.52.0
+

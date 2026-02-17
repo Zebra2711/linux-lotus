@@ -1,0 +1,13 @@
+# Name: Kerneltoast memory management patches
+0001-mm-disable-watermark-boosting-by-defa.patch
+0002-mm-disable-proactive-compaction-by-de.patch
+0003-mm-stop-kswapd-early-when-nothings-wa.patch
+0004-mm-dont-stop-kswapd-on-a-per-node-bas.patch
+0005-mm-increment-kswapd_waiters-for-throt.patch
+0003-mm-Omit-RCU-read-lock-in-list_lru_count_one-when-RCU.patch
+# end
+# Kerneltoast avoid dynamic allocs in hotpaths
+0001-kernfs-Avoid-dynamic-memory-allocation-for-small-wri.patch
+0002-kernel-Eliminate-dynamic-memory-allocation-in-prctl_.patch
+0001-dma-buf-sync_file-Speed-up-ioctl-by-omitting-debug-n.patch
+# end

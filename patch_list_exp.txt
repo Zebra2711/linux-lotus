@@ -1,12 +1,8 @@
-# Kerneltoast patches
-0001-mm-disable-watermark-boosting-by-defa.patch
-0002-mm-disable-proactive-compaction-by-de.patch
-0003-mm-stop-kswapd-early-when-nothings-wa.patch
-0004-mm-dont-stop-kswapd-on-a-per-node-bas.patch
-0005-mm-increment-kswapd_waiters-for-throt.patch
+# Name: Kerneltoast misc patches
 0001-ACPI-processor-Disable-bus-master-check-for-AMD.patch
 0002-drm-amd-display_Fix_high_busy_wait_load_in_dmub_srv_wait_for_idle.patch
+0002-mbcache-Speed-up-cache-entry-creation.patch
 # kerneltoast patches end
-# Google's BBRv3 from Oleksandr Natalenko
+# Name: Google's BBRv3 from Oleksandr Natalenko
 0067-tcp-bbr3-add-BBRv3-congestion-control.patch
 # BBRv3 end
