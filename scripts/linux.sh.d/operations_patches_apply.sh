@@ -12,7 +12,7 @@ function _patch_prep {
     PATCHLISTS="${*}"
     [ -z "${PATCHLISTS}" ] && PATCHLISTS="${TACHYON_PATCHLISTS//.txt/}"
     
-    bu_verb "Using patchlists: ${PATCHLISTS// /, }"
+    bu_verb "Using patchlists: '${PATCHLISTS// /', '}'"
 
     # Removed patch and patchlist verification logic.
     # Code inside _execute_patch_logic handles
@@ -60,10 +60,10 @@ function _execute_patch_logic {
 
     # Unified Loop
     for PATCHLIST in ${PATCHLISTS}; do
-        bu_info "Patch list start: '${PATCHLIST}'"
+        bu_info "Applying patch list '${PATCHLIST}'"
 
         if [ ! -f "../${PATCHLIST}.txt" ]; then
-            bu_error "Missing patchlist file: ${PATCHLIST}.txt" && \
+            bu_error "Missing patch list '${PATCHLIST}'" && \
             exit 1
         fi
 
@@ -79,22 +79,21 @@ function _execute_patch_logic {
 
             ${apply_func} "../patches/${PATCH}"
         done
-        bu_info "Patch list end: '${PATCHLIST}'"
     done
 
     # Interactive Mode: Post-op reporting
     if [[ "${mode}" == "interactive" ]] && [ ${#_UPDATED_PATCHES[@]} -gt 0 ]; then
-        bu_info "---------------------------------------------------"
-        bu_info "The following patches were updated in-place:"
-        for item in "${_UPDATED_PATCHES[@]}"; do
-            bu_info "  -> ${item}"
+        local _MESSAGE
+        _MESSAGE="The following patches were updated in-place:"
+        for _ITEM in "${_UPDATED_PATCHES[@]}"; do
+            _MESSAGE="${_MESSAGE}\n - ${_ITEM:3}"
         done
-        bu_info "---------------------------------------------------"
+        bu_info "${_MESSAGE}"
     fi
 }
 
 function apply_patch_basic() {
-    patch -sNp1 -i "../patches/${1}" || bu_error "Failed to apply '${1}'"
+    patch -sNp1 -i "../patches/${1}" || bu_error "Failed to apply patch '${1}'"
 }
 
 # Helper function to stage files and cleanup .orig
@@ -125,21 +124,21 @@ function apply_patch_interactive() {
     while [[ "${__state}" != "DONE" ]]; do
         case "${__state}" in
             TRY_GIT_AM)
-                bu_verb "State: TRY_GIT_AM"
+                bu_verb "Trying 'git am'"
                 if git am "${__patch_file}" >/dev/null 2>&1; then
-                    bu_verb "git am: success"
+                    bu_diag "'git am' succeeded"
                     __state="DONE"
                 else
                     git am --abort >/dev/null 2>&1 || true
-                    bu_verb "git am: failed, moving to TRY_PATCH"
+                    bu_diag "'git am' failed; trying 'patch'"
                     __state="TRY_PATCH"
                 fi
                 ;;
 
             TRY_PATCH)
-                bu_verb "State: TRY_PATCH"
+                bu_verb "Trying 'patch'"
                 if patch -p1 --merge -i "${__patch_file}" 2>/dev/null; then
-                    bu_info "patch: success"
+                    bu_diag "'patch' succeeded"
 
                     # Get modified files
                     local __modified_files
@@ -150,18 +149,18 @@ function apply_patch_interactive() {
 
                     _stage_patch_files "${__modified_files[@]}"
                     _regenerate_patch_from_staged "${__patch_file}"
-                    _UPDATED_PATCHES+=("${__patch_file} (Applied via patch)")
+                    _UPDATED_PATCHES+=("${__patch_file} (applied via patch)")
 
                     git commit -m "Applied: ${__patch_file}" --quiet
                     __state="DONE"
                 else
-                    bu_error "patch: conflicts detected"
+                    bu_error "'patch' failed"
                     __state="MANUAL_RESOLVE"
                 fi
                 ;;
 
             MANUAL_RESOLVE)
-                bu_verb "State: MANUAL_RESOLVE"
+                bu_verb "Fixing patch failed; falling back to manual conflict resolution"
 
                 local __conflict_files
                 mapfile -t __conflict_files < <(
@@ -169,8 +168,7 @@ function apply_patch_interactive() {
                     git ls-files --others --exclude-standard
                 )
 
-                bu_diag "Files with conflicts: ${__conflict_files[*]}"
-                bu_info "Press ENTER to open editor or CTRL+C to abort"
+                bu_info "Files with conflicts: ${__conflict_files[*]}\n\nPress ENTER to open editor or CTRL+C to abort"
                 read -rs
 
                 ${EDITOR:-nano} "${__patch_file}" "${__conflict_files[@]}"
