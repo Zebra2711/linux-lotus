@@ -35,3 +35,6 @@ libsgrowdown.patch
 ratelimit-sched-yield.patch
 scale-net-alloc.patch
 # Intel patches end
+# Name: Google's BBRv3 from Oleksandr Natalenko
+0067-tcp-bbr3-add-BBRv3-congestion-control.patch
+# BBRv3 end

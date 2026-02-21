@@ -3,6 +3,3 @@
 0002-drm-amd-display_Fix_high_busy_wait_load_in_dmub_srv_wait_for_idle.patch
 0002-mbcache-Speed-up-cache-entry-creation.patch
 # kerneltoast patches end
-# Name: Google's BBRv3 from Oleksandr Natalenko
-0067-tcp-bbr3-add-BBRv3-congestion-control.patch
-# BBRv3 end
