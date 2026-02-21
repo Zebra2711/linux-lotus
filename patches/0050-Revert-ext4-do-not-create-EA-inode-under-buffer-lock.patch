@@ -11,14 +11,14 @@ See: https://bugzilla.kernel.org/show_bug.cgi?id=219283
 
 This reverts commit 0a46ef234756dca04623b7591e8ebb3440622f0b.
 ---
- fs/ext4/xattr.c | 113 +++++++++++++++++++++++++-----------------------
+ fs/ext4/xattr.c | 113 ++++++++++++++++++++++++++++++--------------------------
  1 file changed, 60 insertions(+), 53 deletions(-)
 
 diff --git a/fs/ext4/xattr.c b/fs/ext4/xattr.c
-index 46ce2f21fef9..d2feef9793d0 100644
+index 4ed8ddf2a60b..ead6fc11df1d 100644
 --- a/fs/ext4/xattr.c
 +++ b/fs/ext4/xattr.c
-@@ -1625,7 +1625,6 @@ static struct inode *ext4_xattr_inode_lookup_create(handle_t *handle,
+@@ -1627,7 +1627,6 @@ static struct inode *ext4_xattr_inode_lookup_create(handle_t *handle,
  static int ext4_xattr_set_entry(struct ext4_xattr_info *i,
  				struct ext4_xattr_search *s,
  				handle_t *handle, struct inode *inode,
@@ -26,7 +26,7 @@ index 46ce2f21fef9..d2feef9793d0 100644
  				bool is_block)
  {
  	struct ext4_xattr_entry *last, *next;
-@@ -1633,6 +1632,7 @@ static int ext4_xattr_set_entry(struct ext4_xattr_info *i,
+@@ -1635,6 +1634,7 @@ static int ext4_xattr_set_entry(struct ext4_xattr_info *i,
  	size_t min_offs = s->end - s->base, name_len = strlen(i->name);
  	int in_inode = i->in_inode;
  	struct inode *old_ea_inode = NULL;
@@ -34,7 +34,7 @@ index 46ce2f21fef9..d2feef9793d0 100644
  	size_t old_size, new_size;
  	int ret;
  
-@@ -1717,11 +1717,38 @@ static int ext4_xattr_set_entry(struct ext4_xattr_info *i,
+@@ -1719,11 +1719,38 @@ static int ext4_xattr_set_entry(struct ext4_xattr_info *i,
  			old_ea_inode = NULL;
  			goto out;
  		}
@@ -74,7 +74,7 @@ index 46ce2f21fef9..d2feef9793d0 100644
  
  		ext4_xattr_inode_free_quota(inode, old_ea_inode,
  					    le32_to_cpu(here->e_value_size));
-@@ -1845,6 +1872,7 @@ static int ext4_xattr_set_entry(struct ext4_xattr_info *i,
+@@ -1847,6 +1874,7 @@ static int ext4_xattr_set_entry(struct ext4_xattr_info *i,
  	ret = 0;
  out:
  	iput(old_ea_inode);
@@ -82,7 +82,7 @@ index 46ce2f21fef9..d2feef9793d0 100644
  	return ret;
  }
  
-@@ -1907,20 +1935,8 @@ ext4_xattr_block_set(handle_t *handle, struct inode *inode,
+@@ -1909,20 +1937,8 @@ ext4_xattr_block_set(handle_t *handle, struct inode *inode,
  	size_t old_ea_inode_quota = 0;
  	unsigned int ea_ino;
  
@@ -104,7 +104,7 @@ index 46ce2f21fef9..d2feef9793d0 100644
  
  	if (s->base) {
  		int offset = (char *)s->here - bs->bh->b_data;
-@@ -1930,7 +1946,6 @@ ext4_xattr_block_set(handle_t *handle, struct inode *inode,
+@@ -1932,7 +1948,6 @@ ext4_xattr_block_set(handle_t *handle, struct inode *inode,
  						      EXT4_JTR_NONE);
  		if (error)
  			goto cleanup;
@@ -112,7 +112,7 @@ index 46ce2f21fef9..d2feef9793d0 100644
  		lock_buffer(bs->bh);
  
  		if (header(s->base)->h_refcount == cpu_to_le32(1)) {
-@@ -1957,7 +1972,7 @@ ext4_xattr_block_set(handle_t *handle, struct inode *inode,
+@@ -1959,7 +1974,7 @@ ext4_xattr_block_set(handle_t *handle, struct inode *inode,
  			}
  			ea_bdebug(bs->bh, "modifying in-place");
  			error = ext4_xattr_set_entry(i, s, handle, inode,
@@ -121,7 +121,7 @@ index 46ce2f21fef9..d2feef9793d0 100644
  			ext4_xattr_block_csum_set(inode, bs->bh);
  			unlock_buffer(bs->bh);
  			if (error == -EFSCORRUPTED)
-@@ -2025,13 +2040,29 @@ ext4_xattr_block_set(handle_t *handle, struct inode *inode,
+@@ -2027,13 +2042,29 @@ ext4_xattr_block_set(handle_t *handle, struct inode *inode,
  		s->end = s->base + sb->s_blocksize;
  	}
  
@@ -153,7 +153,7 @@ index 46ce2f21fef9..d2feef9793d0 100644
  inserted:
  	if (!IS_LAST_ENTRY(s->first)) {
  		new_bh = ext4_xattr_block_cache_find(inode, header(s->base), &ce);
-@@ -2189,16 +2220,17 @@ ext4_xattr_block_set(handle_t *handle, struct inode *inode,
+@@ -2191,16 +2222,17 @@ ext4_xattr_block_set(handle_t *handle, struct inode *inode,
  
  cleanup:
  	if (ea_inode) {
@@ -178,7 +178,7 @@ index 46ce2f21fef9..d2feef9793d0 100644
  		iput(ea_inode);
  	}
  	if (ce)
-@@ -2256,38 +2288,14 @@ int ext4_xattr_ibody_set(handle_t *handle, struct inode *inode,
+@@ -2255,38 +2287,14 @@ int ext4_xattr_ibody_set(handle_t *handle, struct inode *inode,
  {
  	struct ext4_xattr_ibody_header *header;
  	struct ext4_xattr_search *s = &is->s;
@@ -219,7 +219,7 @@ index 46ce2f21fef9..d2feef9793d0 100644
  	header = IHDR(inode, ext4_raw_inode(&is->iloc));
  	if (!IS_LAST_ENTRY(s->first)) {
  		header->h_magic = cpu_to_le32(EXT4_XATTR_MAGIC);
-@@ -2296,7 +2304,6 @@ int ext4_xattr_ibody_set(handle_t *handle, struct inode *inode,
+@@ -2295,7 +2303,6 @@ int ext4_xattr_ibody_set(handle_t *handle, struct inode *inode,
  		header->h_magic = cpu_to_le32(0);
  		ext4_clear_inode_state(inode, EXT4_STATE_XATTR);
  	}
@@ -227,6 +227,3 @@ index 46ce2f21fef9..d2feef9793d0 100644
  	return 0;
  }
  
--- 
-2.47.0
-
