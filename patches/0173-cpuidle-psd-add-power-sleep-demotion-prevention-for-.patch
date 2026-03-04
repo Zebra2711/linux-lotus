@@ -41,7 +41,7 @@ index 1de9e92c5b0f..b219d488fe41 100644
  ##################################################################################
  # ARM SoC drivers
 diff --git a/drivers/cpuidle/governors/menu.c b/drivers/cpuidle/governors/menu.c
-index 64d6f7a1c776..9769c04bcbb6 100644
+index ca863ba03d45..24c2a454cb47 100644
 --- a/drivers/cpuidle/governors/menu.c
 +++ b/drivers/cpuidle/governors/menu.c
 @@ -16,6 +16,7 @@
@@ -61,7 +61,7 @@ index 64d6f7a1c776..9769c04bcbb6 100644
 +
  	/* Find the shortest expected idle interval. */
  	predicted_ns = get_typical_interval(data) * NSEC_PER_USEC;
- 	if (predicted_ns > RESIDENCY_THRESHOLD_NS) {
+ 	if (predicted_ns > RESIDENCY_THRESHOLD_NS || tick_nohz_tick_stopped()) {
 diff --git a/drivers/cpuidle/psd.c b/drivers/cpuidle/psd.c
 new file mode 100644
 index 000000000000..92251178a0b9

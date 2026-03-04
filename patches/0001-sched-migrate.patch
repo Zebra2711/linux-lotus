@@ -72,10 +72,10 @@ index 5f00b5ed0f3b..203422712b77 100644
  #ifdef CONFIG_FAIR_GROUP_SCHED
  	int				depth;
 diff --git a/kernel/sched/core.c b/kernel/sched/core.c
-index c1ad8de5b5b2..d45f58fc9442 100644
+index 83a8cce74750..4f54f1f059c7 100644
 --- a/kernel/sched/core.c
 +++ b/kernel/sched/core.c
-@@ -4375,6 +4375,8 @@ static void __sched_fork(u64 clone_flags, struct task_struct *p)
+@@ -4379,6 +4379,8 @@ static void __sched_fork(u64 clone_flags, struct task_struct *p)
  	p->se.nr_migrations		= 0;
  	p->se.vruntime			= 0;
  	p->se.vlag			= 0;
@@ -85,10 +85,10 @@ index c1ad8de5b5b2..d45f58fc9442 100644
  
  	/* A delayed task cannot be in clone(). */
 diff --git a/kernel/sched/debug.c b/kernel/sched/debug.c
-index 41caa22e0680..05d5e8951ec0 100644
+index 93f009e1076d..3a018b846c18 100644
 --- a/kernel/sched/debug.c
 +++ b/kernel/sched/debug.c
-@@ -1224,6 +1224,7 @@ void proc_sched_show_task(struct task_struct *p, struct pid_namespace *ns,
+@@ -1225,6 +1225,7 @@ void proc_sched_show_task(struct task_struct *p, struct pid_namespace *ns,
  	__PS("nr_involuntary_switches", p->nivcsw);
  
  	P(se.load.weight);
