@@ -173,7 +173,7 @@ index 000000000000..92251178a0b9
 +
 +late_initcall(prevent_sleep_demotion_init);
 diff --git a/drivers/nvme/host/pci.c b/drivers/nvme/host/pci.c
-index d86f2565a92c..601282cbb034 100644
+index 3c83076a57e5..069192ec7bc2 100644
 --- a/drivers/nvme/host/pci.c
 +++ b/drivers/nvme/host/pci.c
 @@ -27,6 +27,7 @@

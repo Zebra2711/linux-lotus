@@ -248,10 +248,10 @@ Signed-off-by: Chen Yu <yu.c.chen@intel.com>
  2 files changed, 38 insertions(+)
 
 diff --git a/kernel/sched/fair.c b/kernel/sched/fair.c
-index 6836b221193f..5ff86dabdb4f 100644
+index 7deda12a766d..9135cc6a983f 100644
 --- a/kernel/sched/fair.c
 +++ b/kernel/sched/fair.c
-@@ -7280,6 +7280,20 @@ static int wake_wide(struct task_struct *p)
+@@ -7390,6 +7390,20 @@ static int wake_wide(struct task_struct *p)
  	return 1;
  }
  
@@ -272,7 +272,7 @@ index 6836b221193f..5ff86dabdb4f 100644
  /*
   * The purpose of wake_affine() is to quickly determine on which CPU we can run
   * soonest. For the purpose of speed we only consider the waking and previous
-@@ -7320,6 +7334,11 @@ wake_affine_idle(int this_cpu, int prev_cpu, int sync)
+@@ -7430,6 +7444,11 @@ wake_affine_idle(int this_cpu, int prev_cpu, int sync)
  	if (available_idle_cpu(prev_cpu))
  		return prev_cpu;
  
@@ -284,7 +284,7 @@ index 6836b221193f..5ff86dabdb4f 100644
  	return nr_cpumask_bits;
  }
  
-@@ -7657,6 +7676,8 @@ static int select_idle_cpu(struct task_struct *p, struct sched_domain *sd, bool
+@@ -7767,6 +7786,8 @@ static int select_idle_cpu(struct task_struct *p, struct sched_domain *sd, bool
  	cpumask_and(cpus, sched_domain_span(sd), p->cpus_ptr);
  
  	if (sched_feat(SIS_UTIL)) {
@@ -293,7 +293,7 @@ index 6836b221193f..5ff86dabdb4f 100644
  		sd_share = rcu_dereference(per_cpu(sd_llc_shared, target));
  		if (sd_share) {
  			/* because !--nr is the condition to stop scan */
-@@ -7664,6 +7685,13 @@ static int select_idle_cpu(struct task_struct *p, struct sched_domain *sd, bool
+@@ -7774,6 +7795,13 @@ static int select_idle_cpu(struct task_struct *p, struct sched_domain *sd, bool
  			/* overloaded LLC is unlikely to have idle cpu/core */
  			if (nr == 1)
  				return -1;

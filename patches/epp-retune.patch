@@ -3,7 +3,7 @@
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/arch/x86/include/asm/msr-index.h b/arch/x86/include/asm/msr-index.h
-index 3d0a0950d20a..d3853694ca86 100644
+index d1b11b4c40d2..c853b5b6db66 100644
 --- a/arch/x86/include/asm/msr-index.h
 +++ b/arch/x86/include/asm/msr-index.h
 @@ -584,7 +584,7 @@

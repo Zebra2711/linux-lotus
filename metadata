@@ -1,4 +1,4 @@
-TACHYON_VERSION=1597
+TACHYON_VERSION=1598
 TACHYON_PATCHLISTS="patch_list.txt patch_list_exp.txt patch_list_exp_mm.txt patch_list_exp_sched.txt"
-LINUX_VERSION=6.19.6
-LINUX_COMMIT=8fc34c65a0f7c06b3dc3b5711d32d56aca9eedeb
+LINUX_VERSION=6.19.10
+LINUX_COMMIT=271f8eab9590b57a2ff0c8c9eee357723c4a85cb
