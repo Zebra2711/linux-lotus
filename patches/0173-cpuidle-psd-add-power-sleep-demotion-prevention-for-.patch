@@ -177,9 +177,9 @@ index d86f2565a92c..601282cbb034 100644
 --- a/drivers/nvme/host/pci.c
 +++ b/drivers/nvme/host/pci.c
 @@ -27,6 +27,7 @@
- #include <linux/io-64-nonatomic-lo-hi.h>
  #include <linux/io-64-nonatomic-hi-lo.h>
  #include <linux/sed-opal.h>
+ #include <linux/pci-p2pdma.h>
 +#include <linux/cpuidle_psd.h>
  
  #include "trace.h"

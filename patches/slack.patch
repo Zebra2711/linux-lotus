@@ -9,5 +9,5 @@ index a55e218..be4ced2 100644
 -	.timer_slack_ns = 50000, /* 50 usec default slack */
 +	.timer_slack_ns = 50, /* 50 nsec default slack */
  	.thread_pid	= &init_struct_pid,
- 	.thread_node	= LIST_HEAD_INIT(init_signals.thread_head),
- #ifdef CONFIG_AUDIT
+	.thread_group	= LIST_HEAD_INIT(init_task.thread_group),
+	.thread_node	= LIST_HEAD_INIT(init_signals.thread_head),
